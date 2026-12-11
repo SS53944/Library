@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Authorized Services — Library Portal</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="js/supabase-client.js" defer></script>
+  <script src="js/services.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <h1>Library Services Portal</h1>
+      </div>
+
+      <div id="user-bar" class="user-bar hidden">
+        <div class="user-meta">
+          <strong id="user-name">Loading...</strong>
+          <span id="user-email"></span>
+        </div>
+        <span id="user-role-badge" class="badge badge-success">MEMBER</span>
+        <button type="button" id="signout-btn" class="btn btn-secondary btn-sm">
+          Sign Out
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-container">
+    <div id="page-loading" class="loading-state">
+      Verifying your session and loading authorized services...
+    </div>
+
+    <div id="page-content" class="hidden">
+      <div id="action-feedback" class="alert hidden" role="status"></div>
+
+      <!-- Authorized Services Matrix -->
+      <section class="section" aria-labelledby="services-heading">
+        <div class="section-header">
+          <div>
+            <h2 id="services-heading">Authorized Services</h2>
+            <p id="access-summary" class="section-subtitle"></p>
+          </div>
+        </div>
+        <div id="services-grid" class="services-grid"></div>
+      </section>
+
+      <!-- My Loans & Return Service -->
+      <section class="section" aria-labelledby="loans-heading">
+        <div class="section-header">
+          <div>
+            <h2 id="loans-heading">My Loans</h2>
+            <p class="section-subtitle">
+              View your borrowed copies and return active loans.
+            </p>
+          </div>
+        </div>
+        <div class="panel">
+          <div id="loans-container" class="table-wrap"></div>
+        </div>
+      </section>
+
+      <!-- Library Catalog & Borrow Service -->
+      <section class="section" aria-labelledby="catalog-heading">
+        <div class="section-header">
+          <div>
+            <h2 id="catalog-heading">Library Catalog &amp; Borrowing</h2>
+            <p class="section-subtitle">
+              Browse books, check real-time copy availability, and borrow available copies.
+            </p>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="toolbar">
+            <input
+              id="catalog-search"
+              type="search"
+              class="form-control search-input"
+              placeholder="Search by title, author, or ISBN..."
+              aria-label="Search library catalog"
+            />
+            <select id="category-filter" class="form-control" aria-label="Filter by category">
+              <option value="">All Categories</option>
+            </select>
+            <label class="checkbox-label">
+              <input id="available-only" type="checkbox" />
+              Available copies only
+            </label>
+          </div>
+          <div id="catalog-container" class="book-list"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
