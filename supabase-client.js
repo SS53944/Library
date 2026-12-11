@@ -20,7 +20,7 @@
     return clientInstance;
   }
 
-  async function fetchCurrentMemberProfile(client) {
+  async function fetchCurrentUserProfile(client) {
     const {
       data: { user },
       error: authError,
@@ -62,7 +62,7 @@
 
   window.LibraryApp = {
     getSupabaseClient,
-    fetchCurrentMemberProfile,
+    fetchCurrentUserProfile,
     escapeHtml,
     formatDate,
   };
