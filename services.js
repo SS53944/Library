@@ -1,5 +1,5 @@
 document.addEventListener("DOMContentLoaded", async () => {
-  const { getSupabaseClient, fetchCurrentMemberProfile, escapeHtml, formatDate } = window.LibraryApp;
+  const { getSupabaseClient, fetchCurrentUserProfile, escapeHtml, formatDate } = window.LibraryApp;
 
   const pageLoading = document.getElementById("page-loading");
   const pageContent = document.getElementById("page-content");
@@ -34,52 +34,42 @@ document.addEventListener("DOMContentLoaded", async () => {
     feedbackEl.classList.add("hidden");
   }
 
+  function isUserRole(role) {
+    // MEMBER is accepted for existing Supabase rows that have not been migrated yet.
+    return role === "USER" || role === "MEMBER";
+  }
+
   function buildServiceDefinitions(profile) {
-    const isActiveMember = profile.is_active && (profile.role === "MEMBER" || profile.role === "ADMIN");
-    const isAdmin = profile.is_active && profile.role === "ADMIN";
+    const isActiveUser = profile.is_active && isUserRole(profile.role);
 
     return [
       {
         title: "Catalog Search & Availability",
         description: "Browse books, authors, categories, and live physical copy availability.",
-        scope: "Tables: books, categories, authors, book_copies, copy_availability",
-        authorized: isActiveMember,
-        reason: isActiveMember ? "Authorized" : "Inactive Account",
+        scope: "Tables: books, categories, authors, book_copies, loans",
+        authorized: isActiveUser,
+        reason: isActiveUser ? "Authorized" : "Inactive Account",
       },
       {
         title: "Borrow Available Copies",
         description: "Check out available active library copies for a 14-day loan period.",
-        scope: "Policy: members_borrow_available_copy (INSERT on loans)",
-        authorized: isActiveMember,
-        reason: isActiveMember ? "Authorized" : "Inactive Account",
+        scope: "Policy: users_borrow_available_copy (INSERT on loans)",
+        authorized: isActiveUser,
+        reason: isActiveUser ? "Authorized" : "Inactive Account",
       },
       {
         title: "My Loans & Self-Return",
         description: "View your active and past loans and return borrowed copies.",
-        scope: "Policies: loans_read_own & members_return_own_loan",
-        authorized: isActiveMember,
-        reason: isActiveMember ? "Authorized" : "Inactive Account",
+        scope: "Policies: loans_read_own & users_return_own_loan",
+        authorized: isActiveUser,
+        reason: isActiveUser ? "Authorized" : "Inactive Account",
       },
       {
-        title: "Member Profile Access",
-        description: `Signed in as Member #${profile.user_id} (${profile.role}).`,
+        title: "User Profile Access",
+        description: `Signed in as User #${profile.user_id}.`,
         scope: "Policy: users_read_own (SELECT own profile)",
-        authorized: isActiveMember,
-        reason: isActiveMember ? "Authorized" : "Inactive Account",
-      },
-      {
-        title: "Catalog Administration",
-        description: "Create, update, or delete books, authors, categories, and book copies.",
-        scope: "Policies: *_admin_insert / update / delete",
-        authorized: isAdmin,
-        reason: isAdmin ? "Authorized" : "Admin Only",
-      },
-      {
-        title: "All-Member Loan Administration",
-        description: "Manage or delete loan records across all library members.",
-        scope: "Policy: loans_delete_admin",
-        authorized: isAdmin,
-        reason: isAdmin ? "Authorized" : "Admin Only",
+        authorized: isActiveUser,
+        reason: isActiveUser ? "Authorized" : "Inactive Account",
       },
     ];
   }
@@ -87,7 +77,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   function renderAuthorizedServices(profile) {
     const services = buildServiceDefinitions(profile);
     const authorizedCount = services.filter((s) => s.authorized).length;
-    accessSummaryEl.textContent = `Role: ${profile.role} · Status: ${
+    accessSummaryEl.textContent = `Role: ${isUserRole(profile.role) ? "USER" : profile.role} · Status: ${
       profile.is_active ? "Active" : "Inactive"
     } · ${authorizedCount} of ${services.length} portal services authorized`;
 
@@ -171,9 +161,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   function normalizeAvailability(copy) {
-    const raw = copy.copy_availability;
-    if (Array.isArray(raw)) return raw[0] || null;
-    return raw || null;
+    const loans = Array.isArray(copy.loans) ? copy.loans : [];
+    return { is_borrowed: loans.some((loan) => !loan.returned_at) };
   }
 
   function renderCatalog() {
@@ -232,7 +221,6 @@ document.addEventListener("DOMContentLoaded", async () => {
           .map((copy) => {
             const avail = normalizeAvailability(copy);
             const isBorrowed = Boolean(avail && avail.is_borrowed);
-
             if (!copy.is_active) {
               return `
                 <div class="copy-pill">
@@ -255,14 +243,14 @@ document.addEventListener("DOMContentLoaded", async () => {
               <div class="copy-pill">
                 <span class="copy-barcode">${escapeHtml(copy.barcode)}</span>
                 <span class="badge badge-success">Available</span>
-                <button
+                ${isUserRole(currentProfile?.role) ? `<button
                   type="button"
                   class="btn btn-primary btn-sm borrow-copy-btn"
                   data-copy-id="${escapeHtml(copy.copy_id)}"
                   data-book-title="${escapeHtml(book.title)}"
                 >
                   Borrow
-                </button>
+                </button>` : ""}
               </div>
             `;
           })
@@ -312,7 +300,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             copy_id,
             barcode,
             is_active,
-            copy_availability ( is_borrowed, updated_at )
+            loans ( loan_id, returned_at )
           )
         `
         )
@@ -414,7 +402,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   try {
     client = getSupabaseClient();
-    const { user, profile, error } = await fetchCurrentMemberProfile(client);
+    const { user, profile, error } = await fetchCurrentUserProfile(client);
 
     if (error || !user || !profile || !profile.is_active) {
       if (user) {
@@ -427,9 +415,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     currentProfile = profile;
     userNameEl.textContent = profile.full_name;
     userEmailEl.textContent = profile.email;
-    userRoleBadge.textContent = profile.role;
+    userRoleBadge.textContent = isUserRole(profile.role) ? "USER" : profile.role;
     userBar.classList.remove("hidden");
-
     renderAuthorizedServices(profile);
     await loadDatabaseData();
 
