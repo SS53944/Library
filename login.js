@@ -34,7 +34,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // Redirect automatically if the user already has a valid active session.
   try {
-    const { user, profile } = await window.LibraryApp.fetchCurrentMemberProfile(client);
+    const { user, profile } = await window.LibraryApp.fetchCurrentUserProfile(client);
     if (user && profile && profile.is_active) {
       window.location.replace("services.html");
       return;
@@ -69,17 +69,17 @@ document.addEventListener("DOMContentLoaded", async () => {
         return;
       }
 
-      const { profile, error: profileError } = await window.LibraryApp.fetchCurrentMemberProfile(client);
+      const { profile, error: profileError } = await window.LibraryApp.fetchCurrentUserProfile(client);
 
       if (profileError || !profile) {
         await client.auth.signOut();
-        showError("No member record is linked to this account.");
+        showError("No user profile is linked to this account.");
         return;
       }
 
       if (!profile.is_active) {
         await client.auth.signOut();
-        showError("Your member account is currently inactive.");
+        showError("Your user account is currently inactive.");
         return;
       }
 
