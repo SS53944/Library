@@ -9,8 +9,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   const userRoleBadge = document.getElementById("user-role-badge");
   const signOutBtn = document.getElementById("signout-btn");
   const feedbackEl = document.getElementById("action-feedback");
-  const accessSummaryEl = document.getElementById("access-summary");
-  const servicesGrid = document.getElementById("services-grid");
   const loansContainer = document.getElementById("loans-container");
   const catalogContainer = document.getElementById("catalog-container");
   const catalogSearchInput = document.getElementById("catalog-search");
@@ -37,68 +35,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   function isUserRole(role) {
     // MEMBER is accepted for existing Supabase rows that have not been migrated yet.
     return role === "USER" || role === "MEMBER";
-  }
-
-  function buildServiceDefinitions(profile) {
-    const isActiveUser = profile.is_active && isUserRole(profile.role);
-
-    return [
-      {
-        title: "Catalog Search & Availability",
-        description: "Browse books, authors, categories, and live physical copy availability.",
-        scope: "Tables: books, categories, authors, book_copies, loans",
-        authorized: isActiveUser,
-        reason: isActiveUser ? "Authorized" : "Inactive Account",
-      },
-      {
-        title: "Borrow Available Copies",
-        description: "Check out available active library copies for a 14-day loan period.",
-        scope: "Policy: users_borrow_available_copy (INSERT on loans)",
-        authorized: isActiveUser,
-        reason: isActiveUser ? "Authorized" : "Inactive Account",
-      },
-      {
-        title: "My Loans & Self-Return",
-        description: "View your active and past loans and return borrowed copies.",
-        scope: "Policies: loans_read_own & users_return_own_loan",
-        authorized: isActiveUser,
-        reason: isActiveUser ? "Authorized" : "Inactive Account",
-      },
-      {
-        title: "User Profile Access",
-        description: `Signed in as User #${profile.user_id}.`,
-        scope: "Policy: users_read_own (SELECT own profile)",
-        authorized: isActiveUser,
-        reason: isActiveUser ? "Authorized" : "Inactive Account",
-      },
-    ];
-  }
-
-  function renderAuthorizedServices(profile) {
-    const services = buildServiceDefinitions(profile);
-    const authorizedCount = services.filter((s) => s.authorized).length;
-    accessSummaryEl.textContent = `Role: ${isUserRole(profile.role) ? "USER" : profile.role} · Status: ${
-      profile.is_active ? "Active" : "Inactive"
-    } · ${authorizedCount} of ${services.length} portal services authorized`;
-
-    servicesGrid.innerHTML = services
-      .map(
-        (service) => `
-        <article class="service-card ${service.authorized ? "" : "is-restricted"}">
-          <div>
-            <div class="service-card-top">
-              <h3>${escapeHtml(service.title)}</h3>
-              <span class="badge ${service.authorized ? "badge-success" : "badge-neutral"}">
-                ${escapeHtml(service.reason)}
-              </span>
-            </div>
-            <p>${escapeHtml(service.description)}</p>
-          </div>
-          <div class="service-scope">${escapeHtml(service.scope)}</div>
-        </article>
-      `
-      )
-      .join("");
   }
 
   function renderLoans() {
@@ -263,7 +199,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 <h3 class="book-title">${escapeHtml(book.title)}</h3>
                 <p class="book-meta">
                   ${escapeHtml(authors || "Unknown Author")}
-                  ${book.publication_year ? ` · ${escapeHtml(book.publication_year)}` : ""}
+                  ${book.publish_year ? ` · ${escapeHtml(book.publish_year)}` : ""}
                   ${book.isbn ? ` · ISBN ${escapeHtml(book.isbn)}` : ""}
                 </p>
               </div>
@@ -293,7 +229,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           book_id,
           title,
           isbn,
-          publication_year,
+          publish_year,
           categories ( category_id, name ),
           book_authors ( authors ( author_id, full_name ) ),
           book_copies (
@@ -311,7 +247,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           `
           loan_id,
           copy_id,
-          member_id,
+          user_id,
           borrowed_at,
           due_at,
           returned_at,
@@ -325,6 +261,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           )
         `
         )
+        .eq("user_id", currentProfile.user_id)
         .order("borrowed_at", { ascending: false }),
     ]);
 
@@ -354,10 +291,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     button.textContent = "Borrowing...";
 
     try {
-      const dueAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString();
+      const borrowedAt = new Date();
+      const dueAt = new Date(borrowedAt.getTime() + 14 * 24 * 60 * 60 * 1000).toISOString();
       const { error } = await client.from("loans").insert({
         copy_id: Number(copyId),
-        member_id: currentProfile.user_id,
+        user_id: currentProfile.user_id,
+        borrowed_at: borrowedAt.toISOString(),
         due_at: dueAt,
       });
 
@@ -384,7 +323,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       const { error } = await client
         .from("loans")
         .update({ returned_at: new Date().toISOString() })
-        .eq("loan_id", Number(loanId));
+        .eq("loan_id", Number(loanId))
+        .eq("user_id", currentProfile.user_id);
 
       if (error) {
         showFeedback(error.message || "Could not return this loan.", "error");
@@ -417,7 +357,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     userEmailEl.textContent = profile.email;
     userRoleBadge.textContent = isUserRole(profile.role) ? "USER" : profile.role;
     userBar.classList.remove("hidden");
-    renderAuthorizedServices(profile);
     await loadDatabaseData();
 
     pageLoading.classList.add("hidden");
