@@ -22,6 +22,7 @@
           <strong id="user-name">Loading...</strong>
           <span id="user-email"></span>
         </div>
+        <span id="user-role-badge" class="badge badge-success hidden" aria-hidden="true">USER</span>
         <button type="button" id="signout-btn" class="btn btn-secondary btn-sm">
           Sign Out
         </button>
@@ -38,15 +39,7 @@
       <div id="action-feedback" class="alert hidden" role="status"></div>
 
       <!-- Authorized Services Matrix (hidden from the UI; logic kept in services.js) -->
-      <section class="section hidden" aria-labelledby="services-heading" aria-hidden="true">
-        <div class="section-header">
-          <div>
-            <h2 id="services-heading">Authorized Services</h2>
-            <p id="access-summary" class="section-subtitle"></p>
-          </div>
-        </div>
-        <div id="services-grid" class="services-grid"></div>
-      </section>
+      
 
       <!-- User Loans -->
       <section class="section" aria-labelledby="loans-heading">
