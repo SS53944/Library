@@ -513,6 +513,7 @@ tr:last-child td {
   background: var(--bg);
   font-size: 0.84rem;
 }
+
 .copy-barcode {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-weight: 600;
