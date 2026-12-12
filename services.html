@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Authorized Services — Library Portal</title>
-  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-  <script src="js/supabase-client.js" defer></script>
-  <script src="js/services.js" defer></script>
+  <script src="supabase-client.js" defer></script>
+  <script src="services.js" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -37,17 +37,6 @@
 
     <div id="page-content" class="hidden">
       <div id="action-feedback" class="alert hidden" role="status"></div>
-
-      <!-- Authorized Services Matrix (hidden from the UI; logic kept in services.js) -->
-      <section class="section hidden" aria-labelledby="services-heading" aria-hidden="true">
-        <div class="section-header">
-          <div>
-            <h2 id="services-heading">Authorized Services</h2>
-            <p id="access-summary" class="section-subtitle"></p>
-          </div>
-        </div>
-        <div id="services-grid" class="services-grid"></div>
-      </section>
 
       <!-- User Loans -->
       <section class="section" aria-labelledby="loans-heading">
